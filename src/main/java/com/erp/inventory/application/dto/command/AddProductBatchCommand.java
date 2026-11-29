@@ -10,5 +10,20 @@ public record AddProductBatchCommand(
         String batchNumber,
         Integer quantity,
         BigDecimal purchasePrice,
-        Instant expirationDate
-) {}
+        Instant expirationDate,
+        UUID supplierId,
+        UUID purchaseOrderId,
+        UUID goodsReceiptId,
+        String invoiceNumber
+) {
+    public AddProductBatchCommand(
+            UUID tenantId,
+            UUID productId,
+            String batchNumber,
+            Integer quantity,
+            BigDecimal purchasePrice,
+            Instant expirationDate
+    ) {
+        this(tenantId, productId, batchNumber, quantity, purchasePrice, expirationDate, null, null, null, null);
+    }
+}

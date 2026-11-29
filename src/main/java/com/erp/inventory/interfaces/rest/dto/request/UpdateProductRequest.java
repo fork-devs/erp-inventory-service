@@ -25,5 +25,19 @@ public record UpdateProductRequest(
 
         @NotNull(message = "Minimum stock is required")
         @Min(value = 0, message = "Minimum stock cannot be negative")
-        Integer minimumStock
+        Integer minimumStock,
+
+        @Size(max = 100, message = "MPN cannot exceed 100 characters")
+        String mpn,
+
+        @Size(max = 30, message = "Unit of measure cannot exceed 30 characters")
+        String unitOfMeasure,
+
+        @Size(max = 100, message = "Warehouse location cannot exceed 100 characters")
+        String warehouseLocation,
+
+        @Min(value = 0, message = "Maximum stock cannot be negative")
+        Integer maximumStock,
+
+        String compatibility
 ) {}

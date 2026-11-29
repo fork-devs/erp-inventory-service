@@ -10,5 +10,23 @@ public record UpdateProductCommand(
         String name,
         String description,
         BigDecimal salePrice,
-        Integer minimumStock
-) {}
+        Integer minimumStock,
+        String mpn,
+        String unitOfMeasure,
+        String warehouseLocation,
+        Integer maximumStock,
+        String compatibility
+) {
+    public UpdateProductCommand(
+            UUID tenantId,
+            UUID productId,
+            String category,
+            String name,
+            String description,
+            BigDecimal salePrice,
+            Integer minimumStock
+    ) {
+        this(tenantId, productId, category, name, description, salePrice, minimumStock,
+                null, "UNIT", null, null, null);
+    }
+}

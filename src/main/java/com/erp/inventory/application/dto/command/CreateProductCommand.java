@@ -11,5 +11,24 @@ public record CreateProductCommand(
         String sku,
         String description,
         BigDecimal salePrice,
-        Integer minimumStock
-) {}
+        Integer minimumStock,
+        String mpn,
+        String unitOfMeasure,
+        String warehouseLocation,
+        Integer maximumStock,
+        String compatibility
+) {
+    public CreateProductCommand(
+            UUID tenantId,
+            UUID branchId,
+            String category,
+            String name,
+            String sku,
+            String description,
+            BigDecimal salePrice,
+            Integer minimumStock
+    ) {
+        this(tenantId, branchId, category, name, sku, description, salePrice, minimumStock,
+                null, "UNIT", null, null, null);
+    }
+}

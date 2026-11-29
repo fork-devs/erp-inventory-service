@@ -9,6 +9,7 @@ import com.erp.inventory.domain.valueobject.TenantId;
 import java.io.Serializable;
 import java.time.Instant;
 import java.util.Objects;
+import java.util.UUID;
 
 public class ProductBatch implements Serializable {
     private final BatchId id;
@@ -20,6 +21,10 @@ public class ProductBatch implements Serializable {
     private final Money purchasePrice;
     private final Instant expirationDate;
     private final Instant createdAt;
+    private final UUID supplierId;
+    private final UUID purchaseOrderId;
+    private final UUID goodsReceiptId;
+    private final String invoiceNumber;
 
     public ProductBatch(BatchId id,
                         TenantId tenantId,
@@ -30,6 +35,23 @@ public class ProductBatch implements Serializable {
                         Money purchasePrice,
                         Instant expirationDate,
                         Instant createdAt) {
+        this(id, tenantId, productId, batchNumber, quantity, remainingQuantity,
+                purchasePrice, expirationDate, createdAt, null, null, null, null);
+    }
+
+    public ProductBatch(BatchId id,
+                        TenantId tenantId,
+                        ProductId productId,
+                        String batchNumber,
+                        int quantity,
+                        int remainingQuantity,
+                        Money purchasePrice,
+                        Instant expirationDate,
+                        Instant createdAt,
+                        UUID supplierId,
+                        UUID purchaseOrderId,
+                        UUID goodsReceiptId,
+                        String invoiceNumber) {
         if (id == null || tenantId == null || productId == null || purchasePrice == null) {
             throw new IllegalArgumentException("Required fields cannot be null");
         }
@@ -51,6 +73,10 @@ public class ProductBatch implements Serializable {
         this.purchasePrice = purchasePrice;
         this.expirationDate = expirationDate;
         this.createdAt = createdAt != null ? createdAt : Instant.now();
+        this.supplierId = supplierId;
+        this.purchaseOrderId = purchaseOrderId;
+        this.goodsReceiptId = goodsReceiptId;
+        this.invoiceNumber = (invoiceNumber != null && !invoiceNumber.trim().isEmpty()) ? invoiceNumber.trim() : null;
     }
 
     public static ProductBatch create(TenantId tenantId,
@@ -59,6 +85,21 @@ public class ProductBatch implements Serializable {
                                       int quantity,
                                       Money purchasePrice,
                                       Instant expirationDate) {
+        return createWithTraceability(tenantId, productId, batchNumber, quantity, purchasePrice, expirationDate,
+                null, null, null, null);
+    }
+
+    /** Creates a product batch linked to supplier, purchase order, and/or goods receipt invoice. */
+    public static ProductBatch createWithTraceability(TenantId tenantId,
+                                                      ProductId productId,
+                                                      String batchNumber,
+                                                      int quantity,
+                                                      Money purchasePrice,
+                                                      Instant expirationDate,
+                                                      UUID supplierId,
+                                                      UUID purchaseOrderId,
+                                                      UUID goodsReceiptId,
+                                                      String invoiceNumber) {
         return new ProductBatch(
                 BatchId.generate(),
                 tenantId,
@@ -68,7 +109,11 @@ public class ProductBatch implements Serializable {
                 quantity,
                 purchasePrice,
                 expirationDate,
-                Instant.now()
+                Instant.now(),
+                supplierId,
+                purchaseOrderId,
+                goodsReceiptId,
+                invoiceNumber
         );
     }
 
@@ -120,6 +165,22 @@ public class ProductBatch implements Serializable {
 
     public Instant getCreatedAt() {
         return createdAt;
+    }
+
+    public UUID getSupplierId() {
+        return supplierId;
+    }
+
+    public UUID getPurchaseOrderId() {
+        return purchaseOrderId;
+    }
+
+    public UUID getGoodsReceiptId() {
+        return goodsReceiptId;
+    }
+
+    public String getInvoiceNumber() {
+        return invoiceNumber;
     }
 
     @Override
