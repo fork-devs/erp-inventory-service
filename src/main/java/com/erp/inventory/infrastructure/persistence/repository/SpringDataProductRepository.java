@@ -17,5 +17,9 @@ public interface SpringDataProductRepository extends JpaRepository<ProductJpaEnt
 
     List<ProductJpaEntity> findByBranchIdAndCategoryAndTenantId(UUID branchId, String category, UUID tenantId);
 
+    List<ProductJpaEntity> findByTenantId(UUID tenantId);
+
+    List<ProductJpaEntity> findByCategoryAndTenantId(String category, UUID tenantId);
+
     boolean existsByBranchIdAndSkuAndTenantId(UUID branchId, String sku, UUID tenantId);
 }

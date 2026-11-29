@@ -7,8 +7,10 @@ import com.erp.inventory.application.service.ProductService;
 import com.erp.inventory.domain.exception.ActiveStockConflictException;
 import com.erp.inventory.domain.exception.DuplicateProductSkuException;
 import com.erp.inventory.domain.exception.ProductNotFoundException;
+import com.erp.inventory.domain.model.Branch;
 import com.erp.inventory.domain.model.Product;
 import com.erp.inventory.domain.model.ProductBatch;
+import com.erp.inventory.domain.port.BranchRepositoryPort;
 import com.erp.inventory.domain.port.ProductBatchRepositoryPort;
 import com.erp.inventory.domain.port.ProductRepositoryPort;
 import com.erp.inventory.domain.port.UnitOfWork;
@@ -45,6 +47,9 @@ class ProductServiceTest {
     private ProductBatchRepositoryPort productBatchRepository;
 
     @Mock
+    private BranchRepositoryPort branchRepository;
+
+    @Mock
     private UnitOfWork unitOfWork;
 
     private ProductService productService;
@@ -64,7 +69,7 @@ class ProductServiceTest {
             return null;
         }).when(unitOfWork).runInTransaction(any());
 
-        productService = new ProductService(productRepository, productBatchRepository, unitOfWork);
+        productService = new ProductService(productRepository, productBatchRepository, branchRepository, unitOfWork);
     }
 
     @Test
@@ -234,5 +239,52 @@ class ProductServiceTest {
                 .isInstanceOf(ActiveStockConflictException.class);
 
         verify(productRepository, never()).save(any());
+    }
+
+    @Test
+    @DisplayName("Should auto-provision branch row when creating product for external branchId")
+    void shouldAutoProvisionBranchWhenMissingOnCreate() {
+        CreateProductCommand cmd = new CreateProductCommand(
+                tenantId,
+                branchId,
+                "Filters",
+                "Oil Filter",
+                "FLT-002",
+                "Description",
+                BigDecimal.valueOf(45.0),
+                5
+        );
+
+        when(branchRepository.existsById(new BranchId(branchId), new TenantId(tenantId))).thenReturn(false);
+        when(branchRepository.save(any(Branch.class))).thenAnswer(invocation -> invocation.getArgument(0));
+        when(productRepository.existsBySkuAndBranch(any(), any(), any())).thenReturn(false);
+        when(productRepository.save(any(Product.class))).thenAnswer(invocation -> invocation.getArgument(0));
+
+        ProductResult result = productService.create(cmd);
+
+        assertThat(result).isNotNull();
+        verify(branchRepository).save(argThat(b -> b.getId().getValue().equals(branchId)));
+    }
+
+    @Test
+    @DisplayName("Should list all active tenant products when branchId is null")
+    void shouldListAllTenantProductsWhenBranchIdIsNull() {
+        Product product = Product.create(
+                new TenantId(tenantId),
+                new BranchId(branchId),
+                "Lubricants",
+                "Synthetic Oil",
+                Sku.of("LUB-001"),
+                "Desc",
+                Money.of(50.0),
+                2
+        );
+        when(productRepository.findByTenant(new TenantId(tenantId))).thenReturn(List.of(product));
+        when(productBatchRepository.findByProductId(eq(product.getId()), eq(new TenantId(tenantId)))).thenReturn(List.of());
+
+        List<ProductResult> results = productService.listByBranch(null, tenantId, null, null);
+
+        assertThat(results).hasSize(1);
+        assertThat(results.get(0).sku()).isEqualTo("LUB-001");
     }
 }

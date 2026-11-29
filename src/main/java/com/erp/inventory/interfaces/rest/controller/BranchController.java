@@ -34,7 +34,7 @@ public class BranchController {
     public ResponseEntity<BranchResponse> register(
             @Valid @RequestBody RegisterBranchRequest request) {
         BranchResult result = branchUseCase.register(
-                new RegisterBranchCommand(CurrentTenant.id(), request.name(), request.address()));
+                new RegisterBranchCommand(request.id(), CurrentTenant.id(), request.name(), request.address()));
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(result));
     }
 
