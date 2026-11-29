@@ -71,7 +71,12 @@ public class ProductService implements ProductUseCase {
                     sku,
                     cmd.description(),
                     Money.of(cmd.salePrice()),
-                    cmd.minimumStock() != null ? cmd.minimumStock() : 0
+                    cmd.minimumStock() != null ? cmd.minimumStock() : 0,
+                    cmd.mpn(),
+                    cmd.unitOfMeasure(),
+                    cmd.warehouseLocation(),
+                    cmd.maximumStock(),
+                    cmd.compatibility()
             );
 
             Product saved = productRepository.save(product);
@@ -134,7 +139,12 @@ public class ProductService implements ProductUseCase {
                     cmd.name(),
                     cmd.description(),
                     Money.of(cmd.salePrice()),
-                    cmd.minimumStock() != null ? cmd.minimumStock() : 0
+                    cmd.minimumStock() != null ? cmd.minimumStock() : 0,
+                    cmd.mpn(),
+                    cmd.unitOfMeasure(),
+                    cmd.warehouseLocation(),
+                    cmd.maximumStock(),
+                    cmd.compatibility()
             );
 
             loadBatches(product, tenantId);
@@ -184,7 +194,12 @@ public class ProductService implements ProductUseCase {
                 p.getCurrentStock(),
                 p.isLowStockAlert(),
                 p.isActive(),
-                batchResults
+                batchResults,
+                p.getMpn(),
+                p.getUnitOfMeasure(),
+                p.getWarehouseLocation(),
+                p.getMaximumStock(),
+                p.getCompatibility()
         );
     }
 
@@ -196,7 +211,11 @@ public class ProductService implements ProductUseCase {
                 b.getRemainingQuantity(),
                 b.getPurchasePrice().getAmount(),
                 b.getExpirationDate(),
-                b.getCreatedAt()
+                b.getCreatedAt(),
+                b.getSupplierId(),
+                b.getPurchaseOrderId(),
+                b.getGoodsReceiptId(),
+                b.getInvoiceNumber()
         );
     }
 }

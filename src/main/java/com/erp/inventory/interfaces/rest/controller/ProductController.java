@@ -64,7 +64,12 @@ public class ProductController {
                 request.sku(),
                 request.description(),
                 request.salePrice(),
-                request.minimumStock()
+                request.minimumStock(),
+                request.mpn(),
+                request.unitOfMeasure(),
+                request.warehouseLocation(),
+                request.maximumStock(),
+                request.compatibility()
         );
         ProductResult result = productUseCase.create(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(toResponse(result));
@@ -110,7 +115,12 @@ public class ProductController {
                 request.name(),
                 request.description(),
                 request.salePrice(),
-                request.minimumStock()
+                request.minimumStock(),
+                request.mpn(),
+                request.unitOfMeasure(),
+                request.warehouseLocation(),
+                request.maximumStock(),
+                request.compatibility()
         );
         ProductResult result = productUseCase.update(command);
         return ResponseEntity.ok(toResponse(result));
@@ -128,7 +138,11 @@ public class ProductController {
                 request.batchNumber(),
                 request.quantity(),
                 request.purchasePrice(),
-                request.expirationDate()
+                request.expirationDate(),
+                request.supplierId(),
+                request.purchaseOrderId(),
+                request.goodsReceiptId(),
+                request.invoiceNumber()
         );
         ProductBatchResult result = productBatchUseCase.addBatch(command);
         return ResponseEntity.status(HttpStatus.CREATED).body(toBatchResponse(result));
@@ -183,7 +197,13 @@ public class ProductController {
                 r.minimumStock(),
                 r.currentStock(),
                 r.lowStockAlert(),
-                batchResponses
+                batchResponses,
+                null,
+                r.mpn(),
+                r.unitOfMeasure(),
+                r.warehouseLocation(),
+                r.maximumStock(),
+                r.compatibility()
         );
     }
 
@@ -195,7 +215,11 @@ public class ProductController {
                 b.remainingQuantity(),
                 b.purchasePrice(),
                 b.expirationDate(),
-                b.createdAt()
+                b.createdAt(),
+                b.supplierId(),
+                b.purchaseOrderId(),
+                b.goodsReceiptId(),
+                b.invoiceNumber()
         );
     }
 }

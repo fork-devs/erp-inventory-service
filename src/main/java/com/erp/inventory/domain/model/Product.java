@@ -25,6 +25,11 @@ public class Product implements Serializable {
     private String description;
     private Money salePrice;
     private int minimumStock;
+    private String mpn;
+    private String unitOfMeasure;
+    private String warehouseLocation;
+    private Integer maximumStock;
+    private String compatibility;
     private boolean active;
     private final Instant createdAt;
     private Instant updatedAt;
@@ -39,6 +44,28 @@ public class Product implements Serializable {
                    String description,
                    Money salePrice,
                    int minimumStock,
+                   boolean active,
+                   Instant createdAt,
+                   Instant updatedAt,
+                   List<ProductBatch> batches) {
+        this(id, tenantId, branchId, category, name, sku, description, salePrice, minimumStock,
+                null, "UNIT", null, null, null, active, createdAt, updatedAt, batches);
+    }
+
+    public Product(ProductId id,
+                   TenantId tenantId,
+                   BranchId branchId,
+                   String category,
+                   String name,
+                   Sku sku,
+                   String description,
+                   Money salePrice,
+                   int minimumStock,
+                   String mpn,
+                   String unitOfMeasure,
+                   String warehouseLocation,
+                   Integer maximumStock,
+                   String compatibility,
                    boolean active,
                    Instant createdAt,
                    Instant updatedAt,
@@ -64,6 +91,14 @@ public class Product implements Serializable {
         this.description = description != null ? description.trim() : "";
         this.salePrice = salePrice;
         this.minimumStock = minimumStock;
+        if (maximumStock != null && maximumStock < minimumStock) {
+            throw new IllegalArgumentException("Maximum stock cannot be less than minimum stock");
+        }
+        this.mpn = normalizeOptional(mpn);
+        this.unitOfMeasure = (unitOfMeasure != null && !unitOfMeasure.trim().isEmpty()) ? unitOfMeasure.trim() : "UNIT";
+        this.warehouseLocation = normalizeOptional(warehouseLocation);
+        this.maximumStock = maximumStock;
+        this.compatibility = normalizeOptional(compatibility);
         this.active = active;
         this.createdAt = createdAt != null ? createdAt : Instant.now();
         this.updatedAt = updatedAt != null ? updatedAt : this.createdAt;
@@ -78,6 +113,23 @@ public class Product implements Serializable {
                                  String description,
                                  Money salePrice,
                                  int minimumStock) {
+        return create(tenantId, branchId, category, name, sku, description, salePrice, minimumStock,
+                null, "UNIT", null, null, null);
+    }
+
+    public static Product create(TenantId tenantId,
+                                 BranchId branchId,
+                                 String category,
+                                 String name,
+                                 Sku sku,
+                                 String description,
+                                 Money salePrice,
+                                 int minimumStock,
+                                 String mpn,
+                                 String unitOfMeasure,
+                                 String warehouseLocation,
+                                 Integer maximumStock,
+                                 String compatibility) {
         Instant now = Instant.now();
         return new Product(
                 ProductId.generate(),
@@ -89,6 +141,11 @@ public class Product implements Serializable {
                 description,
                 salePrice,
                 minimumStock,
+                mpn,
+                unitOfMeasure,
+                warehouseLocation,
+                maximumStock,
+                compatibility,
                 true,
                 now,
                 now,
@@ -97,6 +154,20 @@ public class Product implements Serializable {
     }
 
     public void update(String category, String name, String description, Money salePrice, int minimumStock) {
+        update(category, name, description, salePrice, minimumStock,
+                this.mpn, this.unitOfMeasure, this.warehouseLocation, this.maximumStock, this.compatibility);
+    }
+
+    public void update(String category,
+                       String name,
+                       String description,
+                       Money salePrice,
+                       int minimumStock,
+                       String mpn,
+                       String unitOfMeasure,
+                       String warehouseLocation,
+                       Integer maximumStock,
+                       String compatibility) {
         if (category == null || category.trim().isEmpty()) {
             throw new IllegalArgumentException("Product category cannot be empty");
         }
@@ -109,12 +180,26 @@ public class Product implements Serializable {
         if (minimumStock < 0) {
             throw new IllegalArgumentException("Minimum stock cannot be negative");
         }
+        if (maximumStock != null && maximumStock < minimumStock) {
+            throw new IllegalArgumentException("Maximum stock cannot be less than minimum stock");
+        }
         this.category = category.trim();
         this.name = name.trim();
         this.description = description != null ? description.trim() : "";
         this.salePrice = salePrice;
         this.minimumStock = minimumStock;
+        this.mpn = normalizeOptional(mpn);
+        this.unitOfMeasure = (unitOfMeasure != null && !unitOfMeasure.trim().isEmpty()) ? unitOfMeasure.trim() : "UNIT";
+        this.warehouseLocation = normalizeOptional(warehouseLocation);
+        this.maximumStock = maximumStock;
+        this.compatibility = normalizeOptional(compatibility);
         this.updatedAt = Instant.now();
+    }
+
+    private static String normalizeOptional(String value) {
+        if (value == null) return null;
+        String trimmed = value.trim();
+        return trimmed.isEmpty() ? null : trimmed;
     }
 
     public void addBatch(ProductBatch batch) {
@@ -181,6 +266,26 @@ public class Product implements Serializable {
 
     public int getMinimumStock() {
         return minimumStock;
+    }
+
+    public String getMpn() {
+        return mpn;
+    }
+
+    public String getUnitOfMeasure() {
+        return unitOfMeasure;
+    }
+
+    public String getWarehouseLocation() {
+        return warehouseLocation;
+    }
+
+    public Integer getMaximumStock() {
+        return maximumStock;
+    }
+
+    public String getCompatibility() {
+        return compatibility;
     }
 
     public boolean isActive() {
