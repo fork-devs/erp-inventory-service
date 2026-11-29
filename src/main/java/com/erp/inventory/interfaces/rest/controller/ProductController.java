@@ -72,9 +72,9 @@ public class ProductController {
 
     @GetMapping
     @PreAuthorize("hasAnyRole('SUPERADMIN', 'WORKSHOP_ADMIN', 'ADMIN_TALLER', 'SERVICE_ADVISOR', 'ASESOR', 'TECHNICIAN', 'MECANICO')")
-    @Operation(summary = "List branch products with optional category and low stock filters")
+    @Operation(summary = "List products with optional branch, category, and low stock filters")
     public ResponseEntity<List<ProductResponse>> list(
-            @RequestParam UUID branchId,
+            @RequestParam(required = false) UUID branchId,
             @RequestParam(required = false) String category,
             @RequestParam(required = false) Boolean lowStockOnly) {
         List<ProductResult> results = productUseCase.listByBranch(branchId, CurrentTenant.id(), category, lowStockOnly);

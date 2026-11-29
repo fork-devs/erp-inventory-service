@@ -30,7 +30,9 @@ public class BranchService implements BranchUseCase {
     public BranchResult register(RegisterBranchCommand cmd) {
         return unitOfWork.callInTransaction(() -> {
             TenantId tenantId = new TenantId(cmd.tenantId());
-            Branch branch = Branch.create(tenantId, cmd.name(), cmd.address());
+            Branch branch = cmd.id() != null
+                    ? Branch.createWithId(new BranchId(cmd.id()), tenantId, cmd.name(), cmd.address())
+                    : Branch.create(tenantId, cmd.name(), cmd.address());
             return toResult(branchRepository.save(branch));
         });
     }

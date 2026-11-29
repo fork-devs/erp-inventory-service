@@ -57,6 +57,20 @@ public class ProductPersistenceAdapter implements ProductRepositoryPort {
     }
 
     @Override
+    public List<Product> findByTenant(TenantId tenantId) {
+        return repo.findByTenantId(tenantId.getValue()).stream()
+                .map(ProductPersistenceMapper::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
+    public List<Product> findByCategoryAndTenant(String category, TenantId tenantId) {
+        return repo.findByCategoryAndTenantId(category, tenantId.getValue()).stream()
+                .map(ProductPersistenceMapper::toDomain)
+                .collect(Collectors.toList());
+    }
+
+    @Override
     public boolean existsBySkuAndBranch(Sku sku, BranchId branchId, TenantId tenantId) {
         return repo.existsByBranchIdAndSkuAndTenantId(branchId.getValue(), sku.getValue(), tenantId.getValue());
     }
