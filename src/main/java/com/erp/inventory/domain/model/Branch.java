@@ -32,6 +32,11 @@ public class Branch implements Serializable {
         return new Branch(BranchId.generate(), tenantId, name, address, Instant.now());
     }
 
+    /** Creates a branch preserving an external branch identifier (e.g., from erp-tenant-service). */
+    public static Branch createWithId(BranchId id, TenantId tenantId, String name, String address) {
+        return new Branch(id, tenantId, name, address, Instant.now());
+    }
+
     public BranchId getId() { return id; }
     public TenantId getTenantId() { return tenantId; }
     public String getName() { return name; }

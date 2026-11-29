@@ -20,5 +20,9 @@ public interface ProductRepositoryPort {
 
     List<Product> findByBranchAndCategory(BranchId branchId, String category, TenantId tenantId);
 
+    List<Product> findByTenant(TenantId tenantId);
+
+    List<Product> findByCategoryAndTenant(String category, TenantId tenantId);
+
     boolean existsBySkuAndBranch(Sku sku, BranchId branchId, TenantId tenantId);
 }

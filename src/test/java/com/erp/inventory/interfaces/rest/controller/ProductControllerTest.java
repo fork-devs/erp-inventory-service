@@ -163,6 +163,32 @@ class ProductControllerTest {
     }
 
     @Test
+    @DisplayName("GET /api/v1/inventory/products without branchId should return all tenant products")
+    void shouldListAllTenantProductsWithoutBranchId() throws Exception {
+        ProductResult p = new ProductResult(
+                productId,
+                branchId,
+                "Filters",
+                "Air Filter",
+                "AF-001",
+                "Desc",
+                BigDecimal.valueOf(30.0),
+                2,
+                10,
+                false,
+                true,
+                List.of()
+        );
+
+        when(productUseCase.listByBranch(isNull(), eq(tenantId), isNull(), isNull()))
+                .thenReturn(List.of(p));
+
+        mockMvc.perform(get("/api/v1/inventory/products"))
+                .andExpect(status().isOk())
+                .andExpect(jsonPath("$[0].id").value(productId.toString()));
+    }
+
+    @Test
     @DisplayName("GET /api/v1/inventory/products/branch/{branchId} should return branch catalog")
     void shouldGetCatalogByBranch() throws Exception {
         ProductResult p = new ProductResult(

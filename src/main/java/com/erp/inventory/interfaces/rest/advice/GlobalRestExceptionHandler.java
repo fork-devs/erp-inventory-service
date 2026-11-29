@@ -17,9 +17,11 @@ import org.springframework.http.ProblemDetail;
 import org.springframework.security.access.AccessDeniedException;
 import org.springframework.security.core.AuthenticationException;
 import org.springframework.web.bind.MethodArgumentNotValidException;
+import org.springframework.web.bind.MissingServletRequestParameterException;
 import org.springframework.web.bind.annotation.ExceptionHandler;
 import org.springframework.web.bind.annotation.RestControllerAdvice;
 import org.springframework.web.context.request.WebRequest;
+import org.springframework.web.method.annotation.MethodArgumentTypeMismatchException;
 import org.springframework.web.servlet.resource.NoResourceFoundException;
 
 import java.net.URI;
@@ -140,6 +142,17 @@ public class GlobalRestExceptionHandler {
         ProblemDetail problem = problema("INVENTORY_VALIDATION_ERROR", HttpStatus.BAD_REQUEST, mensaje, request);
         problem.setTitle(getMessage("error.inventory.validation-error.title", HttpStatus.BAD_REQUEST.getReasonPhrase()));
         return problem;
+    }
+
+    @ExceptionHandler(MissingServletRequestParameterException.class)
+    public ProblemDetail handleMissingParam(MissingServletRequestParameterException ex, WebRequest request) {
+        return problema("INVENTORY_VALIDATION_ERROR", HttpStatus.BAD_REQUEST, ex.getMessage(), request);
+    }
+
+    @ExceptionHandler(MethodArgumentTypeMismatchException.class)
+    public ProblemDetail handleTypeMismatch(MethodArgumentTypeMismatchException ex, WebRequest request) {
+        String detail = "Invalid parameter '" + ex.getName() + "'";
+        return problema("INVENTORY_VALIDATION_ERROR", HttpStatus.BAD_REQUEST, detail, request);
     }
 
     /**

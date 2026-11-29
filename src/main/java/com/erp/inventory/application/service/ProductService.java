@@ -7,8 +7,10 @@ import com.erp.inventory.application.dto.result.ProductResult;
 import com.erp.inventory.application.usecase.ProductUseCase;
 import com.erp.inventory.domain.exception.DuplicateProductSkuException;
 import com.erp.inventory.domain.exception.ProductNotFoundException;
+import com.erp.inventory.domain.model.Branch;
 import com.erp.inventory.domain.model.Product;
 import com.erp.inventory.domain.model.ProductBatch;
+import com.erp.inventory.domain.port.BranchRepositoryPort;
 import com.erp.inventory.domain.port.ProductBatchRepositoryPort;
 import com.erp.inventory.domain.port.ProductRepositoryPort;
 import com.erp.inventory.domain.port.UnitOfWork;
@@ -28,13 +30,16 @@ public class ProductService implements ProductUseCase {
 
     private final ProductRepositoryPort productRepository;
     private final ProductBatchRepositoryPort productBatchRepository;
+    private final BranchRepositoryPort branchRepository;
     private final UnitOfWork unitOfWork;
 
     public ProductService(ProductRepositoryPort productRepository,
                           ProductBatchRepositoryPort productBatchRepository,
+                          BranchRepositoryPort branchRepository,
                           UnitOfWork unitOfWork) {
         this.productRepository = productRepository;
         this.productBatchRepository = productBatchRepository;
+        this.branchRepository = branchRepository;
         this.unitOfWork = unitOfWork;
     }
 
@@ -44,6 +49,15 @@ public class ProductService implements ProductUseCase {
             TenantId tenantId = new TenantId(cmd.tenantId());
             BranchId branchId = new BranchId(cmd.branchId());
             Sku sku = Sku.of(cmd.sku());
+
+            if (!branchRepository.existsById(branchId, tenantId)) {
+                branchRepository.save(Branch.createWithId(
+                        branchId,
+                        tenantId,
+                        "Branch " + branchId.getValue().toString().substring(0, 8),
+                        null
+                ));
+            }
 
             if (productRepository.existsBySkuAndBranch(sku, branchId, tenantId)) {
                 throw new DuplicateProductSkuException(sku.getValue());
@@ -83,13 +97,18 @@ public class ProductService implements ProductUseCase {
     public List<ProductResult> listByBranch(UUID branchId, UUID tenantId, String category, Boolean lowStockOnly) {
         return unitOfWork.callInTransaction(() -> {
             TenantId tId = new TenantId(tenantId);
-            BranchId bId = new BranchId(branchId);
+            boolean hasCategory = category != null && !category.trim().isEmpty();
 
             List<Product> products;
-            if (category != null && !category.trim().isEmpty()) {
-                products = productRepository.findByBranchAndCategory(bId, category.trim(), tId);
+            if (branchId != null) {
+                BranchId bId = new BranchId(branchId);
+                products = hasCategory
+                        ? productRepository.findByBranchAndCategory(bId, category.trim(), tId)
+                        : productRepository.findByBranch(bId, tId);
             } else {
-                products = productRepository.findByBranch(bId, tId);
+                products = hasCategory
+                        ? productRepository.findByCategoryAndTenant(category.trim(), tId)
+                        : productRepository.findByTenant(tId);
             }
 
             return products.stream()
