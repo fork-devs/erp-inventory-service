@@ -47,13 +47,17 @@ public class ProductBatchService implements ProductBatchUseCase {
                 throw new InvalidBatchException("Batch number already exists for product: " + cmd.batchNumber());
             }
 
-            ProductBatch batch = ProductBatch.create(
+            ProductBatch batch = ProductBatch.createWithTraceability(
                     tenantId,
                     productId,
                     cmd.batchNumber(),
                     cmd.quantity(),
                     Money.of(cmd.purchasePrice()),
-                    cmd.expirationDate()
+                    cmd.expirationDate(),
+                    cmd.supplierId(),
+                    cmd.purchaseOrderId(),
+                    cmd.goodsReceiptId(),
+                    cmd.invoiceNumber()
             );
 
             ProductBatch savedBatch = productBatchRepository.save(batch);
@@ -88,7 +92,11 @@ public class ProductBatchService implements ProductBatchUseCase {
                 b.getRemainingQuantity(),
                 b.getPurchasePrice().getAmount(),
                 b.getExpirationDate(),
-                b.getCreatedAt()
+                b.getCreatedAt(),
+                b.getSupplierId(),
+                b.getPurchaseOrderId(),
+                b.getGoodsReceiptId(),
+                b.getInvoiceNumber()
         );
     }
 }

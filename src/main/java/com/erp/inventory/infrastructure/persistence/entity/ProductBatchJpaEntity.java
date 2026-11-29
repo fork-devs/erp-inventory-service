@@ -40,6 +40,18 @@ public class ProductBatchJpaEntity {
     @Column(name = "created_at", nullable = false)
     private Instant createdAt;
 
+    @Column(name = "supplier_id")
+    private UUID supplierId;
+
+    @Column(name = "purchase_order_id")
+    private UUID purchaseOrderId;
+
+    @Column(name = "goods_receipt_id")
+    private UUID goodsReceiptId;
+
+    @Column(name = "invoice_number", length = 100)
+    private String invoiceNumber;
+
     public ProductBatchJpaEntity() {}
 
     public ProductBatchJpaEntity(UUID id,
@@ -51,6 +63,23 @@ public class ProductBatchJpaEntity {
                                  BigDecimal purchasePrice,
                                  Instant expirationDate,
                                  Instant createdAt) {
+        this(id, tenantId, productId, batchNumber, quantity, remainingQuantity,
+                purchasePrice, expirationDate, createdAt, null, null, null, null);
+    }
+
+    public ProductBatchJpaEntity(UUID id,
+                                 UUID tenantId,
+                                 UUID productId,
+                                 String batchNumber,
+                                 int quantity,
+                                 int remainingQuantity,
+                                 BigDecimal purchasePrice,
+                                 Instant expirationDate,
+                                 Instant createdAt,
+                                 UUID supplierId,
+                                 UUID purchaseOrderId,
+                                 UUID goodsReceiptId,
+                                 String invoiceNumber) {
         this.id = id;
         this.tenantId = tenantId;
         this.productId = productId;
@@ -60,6 +89,10 @@ public class ProductBatchJpaEntity {
         this.purchasePrice = purchasePrice;
         this.expirationDate = expirationDate;
         this.createdAt = createdAt;
+        this.supplierId = supplierId;
+        this.purchaseOrderId = purchaseOrderId;
+        this.goodsReceiptId = goodsReceiptId;
+        this.invoiceNumber = invoiceNumber;
     }
 
     public UUID getId() { return id; }
@@ -88,4 +121,16 @@ public class ProductBatchJpaEntity {
 
     public Instant getCreatedAt() { return createdAt; }
     public void setCreatedAt(Instant createdAt) { this.createdAt = createdAt; }
+
+    public UUID getSupplierId() { return supplierId; }
+    public void setSupplierId(UUID supplierId) { this.supplierId = supplierId; }
+
+    public UUID getPurchaseOrderId() { return purchaseOrderId; }
+    public void setPurchaseOrderId(UUID purchaseOrderId) { this.purchaseOrderId = purchaseOrderId; }
+
+    public UUID getGoodsReceiptId() { return goodsReceiptId; }
+    public void setGoodsReceiptId(UUID goodsReceiptId) { this.goodsReceiptId = goodsReceiptId; }
+
+    public String getInvoiceNumber() { return invoiceNumber; }
+    public void setInvoiceNumber(String invoiceNumber) { this.invoiceNumber = invoiceNumber; }
 }

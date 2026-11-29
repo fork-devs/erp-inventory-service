@@ -8,6 +8,7 @@ import jakarta.validation.constraints.Size;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.UUID;
 
 public record AddProductBatchRequest(
         @NotBlank(message = "Batch number cannot be blank")
@@ -22,5 +23,14 @@ public record AddProductBatchRequest(
         @DecimalMin(value = "0.0", inclusive = true, message = "Purchase price cannot be negative")
         BigDecimal purchasePrice,
 
-        Instant expirationDate
+        Instant expirationDate,
+
+        UUID supplierId,
+
+        UUID purchaseOrderId,
+
+        UUID goodsReceiptId,
+
+        @Size(max = 100, message = "Invoice number cannot exceed 100 characters")
+        String invoiceNumber
 ) {}

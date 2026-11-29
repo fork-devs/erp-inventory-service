@@ -91,13 +91,21 @@ public class GlobalRestExceptionHandler {
         return problema(ex.getCode(), HttpStatus.NOT_FOUND, detail, request);
     }
 
-    @ExceptionHandler(com.erp.inventory.domain.exception.ProductNotFoundException.class)
-    public ProblemDetail handleProductNotFound(com.erp.inventory.domain.exception.ProductNotFoundException ex, WebRequest request) {
+    @ExceptionHandler({
+            com.erp.inventory.domain.exception.ProductNotFoundException.class,
+            com.erp.inventory.domain.exception.SupplierNotFoundException.class,
+            com.erp.inventory.domain.exception.PurchaseOrderNotFoundException.class,
+            com.erp.inventory.domain.exception.GoodsReceiptNotFoundException.class
+    })
+    public ProblemDetail handleEntityNotFound(DomainException ex, WebRequest request) {
         return problema(ex.getCode(), HttpStatus.NOT_FOUND, ex.getMessage(), request);
     }
 
-    @ExceptionHandler(com.erp.inventory.domain.exception.ActiveStockConflictException.class)
-    public ProblemDetail handleActiveStockConflict(com.erp.inventory.domain.exception.ActiveStockConflictException ex, WebRequest request) {
+    @ExceptionHandler({
+            com.erp.inventory.domain.exception.ActiveStockConflictException.class,
+            com.erp.inventory.domain.exception.DuplicateSupplierTaxIdException.class
+    })
+    public ProblemDetail handleConflict(DomainException ex, WebRequest request) {
         return problema(ex.getCode(), HttpStatus.CONFLICT, ex.getMessage(), request);
     }
 

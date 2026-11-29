@@ -17,7 +17,7 @@ public class ProductPersistenceMapper {
     private ProductPersistenceMapper() {}
 
     public static ProductJpaEntity toEntity(Product p) {
-        return new ProductJpaEntity(
+        ProductJpaEntity entity = new ProductJpaEntity(
                 p.getId().getValue(),
                 p.getTenantId().getValue(),
                 p.getBranchId().getValue(),
@@ -31,6 +31,12 @@ public class ProductPersistenceMapper {
                 p.getCreatedAt(),
                 p.getUpdatedAt()
         );
+        entity.setMpn(p.getMpn());
+        entity.setUnitOfMeasure(p.getUnitOfMeasure());
+        entity.setWarehouseLocation(p.getWarehouseLocation());
+        entity.setMaximumStock(p.getMaximumStock());
+        entity.setCompatibility(p.getCompatibility());
+        return entity;
     }
 
     public static Product toDomain(ProductJpaEntity e) {
@@ -44,6 +50,11 @@ public class ProductPersistenceMapper {
                 e.getDescription(),
                 Money.of(e.getSalePrice()),
                 e.getMinimumStock(),
+                e.getMpn(),
+                e.getUnitOfMeasure(),
+                e.getWarehouseLocation(),
+                e.getMaximumStock(),
+                e.getCompatibility(),
                 e.isActive(),
                 e.getCreatedAt(),
                 e.getUpdatedAt(),
@@ -61,7 +72,11 @@ public class ProductPersistenceMapper {
                 b.getRemainingQuantity(),
                 b.getPurchasePrice().getAmount(),
                 b.getExpirationDate(),
-                b.getCreatedAt()
+                b.getCreatedAt(),
+                b.getSupplierId(),
+                b.getPurchaseOrderId(),
+                b.getGoodsReceiptId(),
+                b.getInvoiceNumber()
         );
     }
 
@@ -75,7 +90,11 @@ public class ProductPersistenceMapper {
                 e.getRemainingQuantity(),
                 Money.of(e.getPurchasePrice()),
                 e.getExpirationDate(),
-                e.getCreatedAt()
+                e.getCreatedAt(),
+                e.getSupplierId(),
+                e.getPurchaseOrderId(),
+                e.getGoodsReceiptId(),
+                e.getInvoiceNumber()
         );
     }
 }

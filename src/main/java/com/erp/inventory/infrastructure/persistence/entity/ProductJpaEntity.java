@@ -40,6 +40,21 @@ public class ProductJpaEntity {
     @Column(name = "minimum_stock", nullable = false)
     private int minimumStock;
 
+    @Column(length = 100)
+    private String mpn;
+
+    @Column(name = "unit_of_measure", nullable = false, length = 30)
+    private String unitOfMeasure = "UNIT";
+
+    @Column(name = "warehouse_location", length = 100)
+    private String warehouseLocation;
+
+    @Column(name = "maximum_stock")
+    private Integer maximumStock;
+
+    @Column(columnDefinition = "TEXT")
+    private String compatibility;
+
     @Column(name = "is_active", nullable = false)
     private boolean active;
 
@@ -118,4 +133,19 @@ public class ProductJpaEntity {
 
     public Instant getUpdatedAt() { return updatedAt; }
     public void setUpdatedAt(Instant updatedAt) { this.updatedAt = updatedAt; }
+
+    public String getMpn() { return mpn; }
+    public void setMpn(String mpn) { this.mpn = mpn; }
+
+    public String getUnitOfMeasure() { return unitOfMeasure; }
+    public void setUnitOfMeasure(String unitOfMeasure) { this.unitOfMeasure = unitOfMeasure; }
+
+    public String getWarehouseLocation() { return warehouseLocation; }
+    public void setWarehouseLocation(String warehouseLocation) { this.warehouseLocation = warehouseLocation; }
+
+    public Integer getMaximumStock() { return maximumStock; }
+    public void setMaximumStock(Integer maximumStock) { this.maximumStock = maximumStock; }
+
+    public String getCompatibility() { return compatibility; }
+    public void setCompatibility(String compatibility) { this.compatibility = compatibility; }
 }

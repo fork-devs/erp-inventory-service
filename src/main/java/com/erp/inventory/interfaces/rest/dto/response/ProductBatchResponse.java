@@ -11,5 +11,22 @@ public record ProductBatchResponse(
         Integer remainingQuantity,
         BigDecimal purchasePrice,
         Instant expirationDate,
-        Instant createdAt
-) {}
+        Instant createdAt,
+        UUID supplierId,
+        UUID purchaseOrderId,
+        UUID goodsReceiptId,
+        String invoiceNumber
+) {
+    public ProductBatchResponse(
+            UUID id,
+            String batchNumber,
+            Integer quantity,
+            Integer remainingQuantity,
+            BigDecimal purchasePrice,
+            Instant expirationDate,
+            Instant createdAt
+    ) {
+        this(id, batchNumber, quantity, remainingQuantity, purchasePrice, expirationDate, createdAt,
+                null, null, null, null);
+    }
+}
