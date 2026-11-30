@@ -160,10 +160,14 @@ public class ProductController {
         }
         ProductJpaEntity entity = productRepository.findById(productId)
                 .orElseThrow(() -> new ProductNotFoundException(productId));
+        String previousUrl = entity.getImageUrl();
         MediaUploadClient.UploadedMedia uploaded = mediaUploadClient.upload(file, "products/" + productId);
         entity.setImageUrl(uploaded.url());
         entity.setUpdatedAt(java.time.Instant.now());
         productRepository.save(entity);
+        if (previousUrl != null && !previousUrl.equals(uploaded.url())) {
+            mediaUploadClient.deleteBestEffort(previousUrl);
+        }
         ProductResult result = productUseCase.getById(productId, CurrentTenant.id());
         ProductResponse base = toResponse(result);
         return ResponseEntity.ok(new ProductResponse(
@@ -171,6 +175,26 @@ public class ProductController {
                 base.description(), base.salePrice(), base.minimumStock(), base.currentStock(),
                 base.lowStockAlert(), base.batches(), entity.getImageUrl()
         ));
+    }
+
+    @DeleteMapping("/{productId}/image")
+    @PreAuthorize("hasAnyRole('SUPERADMIN', 'WORKSHOP_ADMIN', 'ADMIN_TALLER', 'SERVICE_ADVISOR', 'ASESOR')")
+    @Transactional
+    @Operation(summary = "Delete product image from Cloudflare R2")
+    public ResponseEntity<Void> deleteImage(@PathVariable UUID productId) {
+        if (productRepository == null) {
+            throw new IllegalStateException("Product repository is not configured");
+        }
+        ProductJpaEntity entity = productRepository.findById(productId)
+                .orElseThrow(() -> new ProductNotFoundException(productId));
+        String previousUrl = entity.getImageUrl();
+        entity.setImageUrl(null);
+        entity.setUpdatedAt(java.time.Instant.now());
+        productRepository.save(entity);
+        if (mediaUploadClient != null) {
+            mediaUploadClient.deleteBestEffort(previousUrl);
+        }
+        return ResponseEntity.noContent().build();
     }
 
     @DeleteMapping("/{productId}")
