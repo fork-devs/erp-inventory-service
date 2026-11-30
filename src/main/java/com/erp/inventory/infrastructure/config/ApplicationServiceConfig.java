@@ -5,6 +5,8 @@ import com.erp.inventory.application.service.OutboxProcessorService;
 import com.erp.inventory.application.service.SparePartService;
 import com.erp.inventory.application.service.StockOperationService;
 import com.erp.inventory.domain.port.BranchRepositoryPort;
+import com.erp.inventory.domain.port.ProductBatchRepositoryPort;
+import com.erp.inventory.domain.port.ProductRepositoryPort;
 import com.erp.inventory.domain.port.SparePartRepositoryPort;
 import com.erp.inventory.domain.port.EventPublisherPort;
 import com.erp.inventory.domain.port.StockLotRepositoryPort;
@@ -40,9 +42,11 @@ public class ApplicationServiceConfig {
                                                        BranchRepositoryPort branchRepo,
                                                        StockOutboxRepositoryPort outboxRepo,
                                                        DomainEventSerializer eventSerializer,
-                                                       UnitOfWork unitOfWork) {
+                                                       UnitOfWork unitOfWork,
+                                                       ProductRepositoryPort productRepo,
+                                                       ProductBatchRepositoryPort productBatchRepo) {
         return new StockOperationService(movementRepo, lotRepo, sparePartRepo, branchRepo,
-                outboxRepo, eventSerializer, unitOfWork);
+                outboxRepo, eventSerializer, unitOfWork, productRepo, productBatchRepo);
     }
 
     /**
