@@ -10,10 +10,14 @@ import com.erp.inventory.domain.exception.BranchNotFoundException;
 import com.erp.inventory.domain.exception.InsufficientStockException;
 import com.erp.inventory.domain.exception.SparePartNotFoundException;
 import com.erp.inventory.domain.model.MovementType;
+import com.erp.inventory.domain.model.Product;
+import com.erp.inventory.domain.model.ProductBatch;
 import com.erp.inventory.domain.model.StockLot;
 import com.erp.inventory.domain.model.SparePart;
 import com.erp.inventory.domain.model.StockMovement;
 import com.erp.inventory.domain.port.BranchRepositoryPort;
+import com.erp.inventory.domain.port.ProductBatchRepositoryPort;
+import com.erp.inventory.domain.port.ProductRepositoryPort;
 import com.erp.inventory.domain.port.SparePartRepositoryPort;
 import com.erp.inventory.domain.event.StockLowEvent;
 import com.erp.inventory.domain.event.StockReleasedEvent;
@@ -25,15 +29,18 @@ import com.erp.inventory.domain.port.StockMovementRepositoryPort;
 import com.erp.inventory.domain.port.UnitOfWork;
 import com.erp.inventory.domain.valueobject.BranchId;
 import com.erp.inventory.domain.valueobject.IdempotencyKey;
+import com.erp.inventory.domain.valueobject.ProductId;
 import com.erp.inventory.domain.valueobject.Quantity;
 import com.erp.inventory.domain.valueobject.SparePartId;
 import com.erp.inventory.domain.valueobject.TenantId;
 import com.erp.inventory.application.logging.SecurityEventLogger;
 import com.erp.inventory.infrastructure.messaging.DomainEventSerializer;
+import org.springframework.beans.factory.annotation.Autowired;
 import org.springframework.stereotype.Service;
 
 import java.math.BigDecimal;
 import java.time.Instant;
+import java.util.Comparator;
 import java.util.List;
 import java.util.Optional;
 import java.util.UUID;
@@ -65,6 +72,8 @@ public class StockOperationService implements StockOperationUseCase {
     private final StockOutboxRepositoryPort outboxRepository;
     private final DomainEventSerializer eventSerializer;
     private final UnitOfWork unitOfWork;
+    private final ProductRepositoryPort productRepository;
+    private final ProductBatchRepositoryPort productBatchRepository;
 
     public StockOperationService(StockMovementRepositoryPort movementRepository,
                                   StockLotRepositoryPort lotRepository,
@@ -73,6 +82,20 @@ public class StockOperationService implements StockOperationUseCase {
                                   StockOutboxRepositoryPort outboxRepository,
                                   DomainEventSerializer eventSerializer,
                                   UnitOfWork unitOfWork) {
+        this(movementRepository, lotRepository, sparePartRepository, branchRepository,
+                outboxRepository, eventSerializer, unitOfWork, null, null);
+    }
+
+    @Autowired
+    public StockOperationService(StockMovementRepositoryPort movementRepository,
+                                  StockLotRepositoryPort lotRepository,
+                                  SparePartRepositoryPort sparePartRepository,
+                                  BranchRepositoryPort branchRepository,
+                                  StockOutboxRepositoryPort outboxRepository,
+                                  DomainEventSerializer eventSerializer,
+                                  UnitOfWork unitOfWork,
+                                  @Autowired(required = false) ProductRepositoryPort productRepository,
+                                  @Autowired(required = false) ProductBatchRepositoryPort productBatchRepository) {
         this.movementRepository = movementRepository;
         this.lotRepository = lotRepository;
         this.sparePartRepository = sparePartRepository;
@@ -80,6 +103,8 @@ public class StockOperationService implements StockOperationUseCase {
         this.outboxRepository = outboxRepository;
         this.eventSerializer = eventSerializer;
         this.unitOfWork = unitOfWork;
+        this.productRepository = productRepository;
+        this.productBatchRepository = productBatchRepository;
     }
 
     @Override
@@ -249,6 +274,7 @@ public class StockOperationService implements StockOperationUseCase {
 
             consumirReservado(lotes, cmd.quantity());
             guardarLotes(lotes);
+            consumeProductBatchesIfPresent(tenantId, partId, cmd.quantity());
             avisarSiStockBajo(tenantId, partId, branchId, lotes);
             SecurityEventLogger.registrar("stock_confirmado", tenantId.getValue(), null,
                     org.slf4j.MDC.get("trace_id"), "OK",
@@ -431,11 +457,80 @@ public class StockOperationService implements StockOperationUseCase {
     }
 
     private void validateEntitiesExist(SparePartId partId, BranchId branchId, TenantId tenantId) {
-        if (!sparePartRepository.existsById(partId, tenantId)) {
-            throw new SparePartNotFoundException(partId.getValue().toString());
-        }
         if (!branchRepository.existsById(branchId, tenantId)) {
             throw new BranchNotFoundException(branchId.getValue().toString());
+        }
+        if (!sparePartRepository.existsById(partId, tenantId)) {
+            Product product = productRepository != null
+                    ? productRepository.findById(ProductId.of(partId.getValue()), tenantId).orElse(null)
+                    : null;
+            if (product == null) {
+                throw new SparePartNotFoundException(partId.getValue().toString());
+            }
+            sparePartRepository.save(new SparePart(
+                    partId,
+                    tenantId,
+                    product.getSku(),
+                    product.getName(),
+                    product.getMinimumStock(),
+                    product.getCreatedAt()
+            ));
+            syncProductBatchesToStockLots(tenantId, partId, product.getBranchId());
+        } else {
+            List<StockLot> existingLots = lotRepository.bloquearLotes(tenantId, partId, branchId);
+            if (existingLots.isEmpty() && productRepository != null) {
+                productRepository.findById(ProductId.of(partId.getValue()), tenantId)
+                        .filter(p -> p.getBranchId().equals(branchId))
+                        .ifPresent(p -> syncProductBatchesToStockLots(tenantId, partId, p.getBranchId()));
+            }
+        }
+    }
+
+    private void syncProductBatchesToStockLots(TenantId tenantId, SparePartId partId, BranchId productBranchId) {
+        if (productBatchRepository == null) {
+            return;
+        }
+        List<ProductBatch> batches = productBatchRepository
+                .findByProductId(ProductId.of(partId.getValue()), tenantId)
+                .stream()
+                .filter(b -> b.getRemainingQuantity() > 0)
+                .sorted(Comparator.comparing(ProductBatch::getCreatedAt))
+                .toList();
+        for (ProductBatch batch : batches) {
+            BigDecimal cost = batch.getPurchasePrice() != null ? batch.getPurchasePrice().getAmount() : BigDecimal.ZERO;
+            lotRepository.guardar(StockLot.open(
+                    tenantId,
+                    partId,
+                    productBranchId,
+                    batch.getRemainingQuantity(),
+                    cost,
+                    batch.getCreatedAt()
+            ));
+        }
+    }
+
+    private void consumeProductBatchesIfPresent(TenantId tenantId, SparePartId partId, int quantity) {
+        if (productBatchRepository == null || quantity <= 0) {
+            return;
+        }
+        List<ProductBatch> batches = productBatchRepository
+                .findByProductId(ProductId.of(partId.getValue()), tenantId)
+                .stream()
+                .filter(b -> b.getRemainingQuantity() > 0)
+                .sorted(Comparator.comparing(ProductBatch::getCreatedAt))
+                .toList();
+        if (batches.isEmpty()) {
+            return;
+        }
+        int remaining = quantity;
+        for (ProductBatch batch : batches) {
+            if (remaining <= 0) {
+                break;
+            }
+            int take = Math.min(remaining, batch.getRemainingQuantity());
+            batch.consume(take);
+            productBatchRepository.save(batch);
+            remaining -= take;
         }
     }
 
