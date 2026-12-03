@@ -1,6 +1,4 @@
-# =============================================================================
-# MANIFIESTO AZURE CONTAINER APPS (ACA) — ERP INVENTORY SERVICE
-# =============================================================================
+# Azure Container Apps manifest for erp-inventory-service
 
 apiVersion: 2024-03-01
 location: eastus2
